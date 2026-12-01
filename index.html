@@ -39,18 +39,21 @@ body{background:radial-gradient(ellipse at 70% 20%,#16346e 0%,#0d1b4a 45%,#070d2
 .btn:disabled{opacity:.4}
 .btn.gold{background:linear-gradient(180deg,#ffcf3f,#e89b00);color:#3a2300;box-shadow:0 3px 0 #9a6400,0 4px 10px rgba(0,0,0,.4)}
 .btn.green{background:linear-gradient(180deg,#3ddc84,#1c9f56);box-shadow:0 3px 0 #0f6033,0 4px 10px rgba(0,0,0,.4)}
-/* Chế độ ngang: thông tin ở trên, bàn chơi ở giữa, nút ở dưới. */
-#app.landscape{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"hud" "time" "board" "ctrl";gap:3px}
-#app.landscape #hud{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-#app.landscape .stat{display:flex;align-items:center;justify-content:center;gap:7px;padding:3px 4px;border-radius:7px;min-height:30px}
-#app.landscape .stat b{font-size:10px;white-space:nowrap}
-#app.landscape .stat span{font-size:17px;line-height:1}
-#app.landscape #bRank span{font-size:15px}
-#app.landscape #timeRow{gap:6px}
-#app.landscape #timebar{height:6px}
-#app.landscape #modeLabel{font-size:10px}
-#app.landscape #ctrl{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-#app.landscape #ctrl .btn{padding:5px 3px;min-height:36px;font-size:13px;border-radius:8px}
+/* Ngang: một thanh công cụ phía trên, bàn chiếm phần còn lại. */
+#app.landscape{grid-template-columns:minmax(95px,1.1fr) minmax(260px,2.4fr) minmax(220px,2fr);grid-template-rows:40px minmax(0,1fr);grid-template-areas:"time hud ctrl" "board board board";gap:3px; background:radial-gradient(ellipse at center,#382254,#120d30 80%)}
+#app.landscape #hud{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+#app.landscape .stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;border-radius:6px;min-width:0;background:linear-gradient(#ffdc87,#df8c30);border:1px solid #ffedb6;color:#612b16}
+#app.landscape .stat b{font-size:8px;white-space:nowrap;color:#683524;letter-spacing:0}
+#app.landscape .stat span{font-size:15px;line-height:1;color:#743414}
+#app.landscape #bRank span{font-size:14px}
+#app.landscape #timeRow{gap:0;position:relative}
+#app.landscape #timebar{height:18px;border:2px solid #fff;background:#bf3030;border-radius:2px}
+#app.landscape #timefill{background:linear-gradient(90deg,#f1422c,#ffdf40,#42e970);border-radius:0}
+#app.landscape #timeText{display:block;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:11px;font-weight:900;color:#302512;text-shadow:0 1px 1px #fff;pointer-events:none}
+#app.landscape #modeLabel{display:none}
+#app.landscape #ctrl{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+#app.landscape #ctrl .btn{padding:2px;min-width:0;min-height:36px;font-size:11px;border-radius:8px;background:linear-gradient(#ffe983,#e7a200);color:#592e00;box-shadow:0 2px 0 #9c6400}
+#timeText{display:none}
 #overlay{position:absolute;inset:0;background:rgba(3,8,30,.72);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #overlay.hidden{display:none}
 .panel{width:100%;max-width:360px;max-height:100%;overflow:auto;background:linear-gradient(180deg,#1d3480,#111f55);border:2px solid #5d78e0;border-radius:18px;padding:18px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6)}
@@ -79,7 +82,7 @@ body{background:radial-gradient(ellipse at 70% 20%,#16346e 0%,#0d1b4a 45%,#070d2
   <div class="stat"><b>KỶ LỤC</b><span id="sBest">0</span></div>
   <div class="stat" id="bRank"><b>XẾP HẠNG</b><span>🏆</span></div>
  </div>
- <div id="timeRow"><div id="timebar"><div id="timefill"></div></div><div id="modeLabel"></div></div>
+ <div id="timeRow"><div id="timebar"><div id="timefill"></div></div><span id="timeText"></span><div id="modeLabel"></div></div>
  <div id="boardWrap"><canvas id="cv"></canvas></div>
  <div id="ctrl">
   <button class="btn" id="bHint">💡 Gợi ý</button>
@@ -244,10 +247,10 @@ function resize(){
     // xoay màn hình: chuyển bàn cho khớp hướng
     const wantRows = isPortrait()?16:9;
     if(G.board.rows!==wantRows){ G.board=G.board.transpose(); sel=null; hint=null; effects=[]; floats=[]; }
-    const R=G.board.rows, C=G.board.cols, ratio=1.12;
-    // Ở ngang, ô rộng hơn để tận dụng chiều ngang điện thoại; vẫn giữ mép trống cho đường nối.
-    const tw=isPortrait() ? Math.floor(Math.min(w/(C+1), h/((R+1)*ratio))) : Math.floor(w/(C+1));
-    const th=isPortrait() ? Math.floor(tw*ratio) : Math.floor(h/(R+1));
+    const R=G.board.rows, C=G.board.cols;
+    // Ô vuông bằng nhau, chừa nửa ô mỗi mép để vẽ đường nối vòng ngoài.
+    const tw=Math.floor(Math.min(w/(C+1), h/(R+1)));
+    const th=tw;
     layout={tw,th,dpr,ox:Math.floor((w-C*tw)/2),oy:Math.floor((h-R*th)/2)};
   }
   spriteCache={}; draw();
@@ -261,14 +264,15 @@ function sprite(type){
   const key=layout.tw+'x'+layout.th+'@'+layout.dpr; if(key!==cacheKey){ spriteCache={}; cacheKey=key; }
   if(spriteCache[type]) return spriteCache[type];
   const d=layout.dpr, W=Math.round(layout.tw*d), H=Math.round(layout.th*d), c=document.createElement('canvas'); c.width=W; c.height=H;
-  const x=c.getContext('2d'), m=Math.max(1,Math.round(d)), rad=W*0.14;
-  const path=(a,b,w,h,r)=>{ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); };
-  path(m,m*2,W-m*2,H-m*2,rad); x.fillStyle='#9c6a3c'; x.fill();               // bóng đáy (nổi 3D)
-  path(m,m,W-m*2,H-m*3,rad); const gr=x.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#fff6e4'); gr.addColorStop(1,'#f3c99b'); x.fillStyle=gr; x.fill();
-  x.lineWidth=m; x.strokeStyle='#c48b55'; x.stroke();
+  const x=c.getContext('2d'), m=Math.max(1,Math.round(d));
+  const pink=$('app').classList.contains('landscape');
+  // Nền lấp kín từng ô, chỉ còn viền mảnh để phân biệt các ô cạnh nhau.
+  x.fillStyle=pink?'#ffe5f2':'#fff2db'; x.fillRect(0,0,W,H);
+  x.strokeStyle=pink?'#c85b94':'#b98b5f'; x.lineWidth=m;
+  x.strokeRect(m/2,m/2,W-m,H-m);
   const img=IMGS[type]; if(img&&img.complete&&img.naturalWidth){
-    const s=Math.min(W,H-m*2)*0.86; x.imageSmoothingEnabled = s<img.naturalWidth; x.imageSmoothingQuality='high';
-    x.drawImage(img,(W-s)/2,(H-m*2-s)/2+m*0.5,s,s);
+    const s=Math.min(W,H)*0.88; x.imageSmoothingEnabled = s<img.naturalWidth; x.imageSmoothingQuality='high';
+    x.drawImage(img,(W-s)/2,(H-s)/2,s,s);
     spriteCache[type]=c;
   }
   return c;
@@ -282,13 +286,12 @@ function draw(){
   const {tw,th}=layout, now=performance.now();
   for(const {t} of G.board.tiles()){
     const [cx,cy]=[layout.ox+(t.x-1)*tw, layout.oy+(t.y-1)*th];
-    let lift=0;
+    const lift=0;
     const isSel = sel && sel.r===t.r && sel.c===t.c;
-    if(isSel) lift=-3;
     ctx.drawImage(sprite(t.type),cx,cy+lift,tw,th);
     const isHint = hint && now<hintUntil && ((hint[0].r===t.r&&hint[0].c===t.c)||(hint[1].r===t.r&&hint[1].c===t.c));
     if(isSel||isHint){
-      ctx.save(); rr(cx+1,cy+1+lift,tw-2,th-3,tw*0.14); ctx.lineWidth=3;
+      ctx.save(); ctx.beginPath(); ctx.rect(cx+1,cy+1+lift,tw-2,th-2); ctx.lineWidth=3;
       ctx.strokeStyle=isSel?'#ff3b6b':'rgba(0,200,255,'+(0.55+0.45*Math.sin(now/120))+')'; ctx.stroke();
       ctx.fillStyle=isSel?'rgba(255,60,110,.18)':'rgba(0,200,255,.15)'; ctx.fill(); ctx.restore();
     }
@@ -341,6 +344,7 @@ function updateHUD(){
 function updateTime(){
   const p=Math.max(0,G.timeLeft/G.timeMax), f=$('timefill'); f.style.width=(p*100)+'%';
   f.className=p<0.15?'danger':p<0.35?'warn':'';
+  const seconds=Math.max(0,Math.ceil(G.timeLeft)); $('timeText').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
 }
 
 /* ---- Lưu / tải ván đang chơi ---- */
