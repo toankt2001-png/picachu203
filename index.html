@@ -197,7 +197,11 @@ function buildBoard(rows, cols, level, nTypes){
     if(b.findMove()) return b;
   }
 }
-function levelTime(level){ return Math.max(200, 480-(level-1)*20); }
+function levelTime(level){
+  if(level<=10) return 480;
+  if(level<=100) return 420;
+  return Math.random()<0.5?360:300;
+}
 if(typeof module!=='undefined') module.exports={Board,buildBoard,newTile,MODES,levelTime,typesForLevel};
 </script>
 <script>
@@ -362,13 +366,14 @@ function updateTime(){
 function save(){
   if(!G||!G.running) return;
   const grid=[]; for(let r=1;r<=G.board.rows;r++){ const row=[]; for(let c=1;c<=G.board.cols;c++){ const t=G.board.g[r][c]; row.push(t?t.type:-1); } grid.push(row); }
-  LS.set('save',{level:G.level,score:G.score,shuffles:G.shuffles,timeLeft:G.timeLeft,timeMax:G.timeMax,grid});
+  LS.set('save',{level:G.level,score:G.score,shuffles:G.shuffles,timeLeft:G.timeLeft,timeMax:G.timeMax,grid,retryPending:!!G.retryPending});
 }
 function load(){
   const s=LS.get('save',null); if(!s) return false;
   const rows=s.grid.length, cols=s.grid[0].length, b=new Board(rows,cols);
   for(let r=1;r<=rows;r++) for(let c=1;c<=cols;c++){ const v=s.grid[r-1][c-1]; if(v>=0) b.g[r][c]=newTile(v,r,c); }
-  G={board:b,level:s.level,score:s.score,shuffles:s.shuffles,timeLeft:s.timeLeft,timeMax:s.timeMax,mode:(s.level-1)%9,running:true,paused:false,combo:0,lastMatch:0};
+  G={board:b,level:s.level,score:s.score,shuffles:s.shuffles,timeLeft:s.timeLeft,timeMax:s.timeMax,mode:(s.level-1)%9,running:true,paused:false,combo:0,lastMatch:0,retryPending:!!s.retryPending};
+  if(G.retryPending){ startLevel(); return true; }
   if(b.count()===0){ startLevel(); return true; }   // đã qua bàn, vào bàn mới
   if(!b.findMove()) b.reshuffle();
   return true;
@@ -379,7 +384,7 @@ function newGame(){ G={level:1,score:0,shuffles:10,running:true,paused:false}; s
 function startLevel(){
   const rows=isPortrait()?16:9, cols=isPortrait()?9:16;
   G.board=buildBoard(rows,cols,G.level,typesForLevel(G.level));
-  G.mode=(G.level-1)%9; G.timeMax=levelTime(G.level); G.timeLeft=G.timeMax; G.combo=0; G.lastMatch=0; G.running=true; G.paused=false;
+  G.mode=(G.level-1)%9; G.timeMax=levelTime(G.level); G.timeLeft=G.timeMax; G.combo=0; G.lastMatch=0; G.running=true; G.paused=false; G.retryPending=false;
   // hiệu ứng rơi vào
   for(const {t} of G.board.tiles()){ t.y=t.r-(G.board.rows+2); }
   sel=null; hint=null; effects=[]; hideOverlay(); resize(); updateHUD(); updateTime(); save();
@@ -445,14 +450,16 @@ function levelClear(){
   $('pNext').onclick=()=>{ G.running=true; startLevel(); };
 }
 function gameOver(){
-  G.running=false; LS.set('save',null); SFX.lose();
+  // Giữ màn, điểm và lượt đổi sau khi hết giờ, kể cả khi đóng ứng dụng.
+  G.retryPending=true; G.timeLeft=0; save(); G.running=false; SFX.lose();
   const rank=LS.get('rank',[]), qualifies=rank.length<10||G.score>rank[rank.length-1].score;
-  showPanel(`<h2>⏰ Hết giờ!</h2><p>Bạn dừng ở bàn <b>${G.level}</b></p><div class="big">${G.score}</div>
-    ${qualifies&&G.score>0?`<p>Vào bảng xếp hạng! Nhập tên:</p><input id="pName" maxlength="14" value="${escapeHtml(LS.get('name',''))}" placeholder="Tên của bạn">`:''}
-    <button class="btn gold" id="pAgain">Chơi lại</button><button class="btn" id="pRankBtn">🏆 Xếp hạng</button>`);
+  showPanel(`<h2>⏰ Hết giờ!</h2><p>Chơi lại bàn <b>${G.level}</b></p><div class="big">${G.score}</div>
+    <p>Giữ điểm và lượt đổi hiện tại.</p>
+    ${qualifies&&G.score>0?`<p>Nhập tên lưu vào bảng xếp hạng:</p><input id="pName" maxlength="14" value="${escapeHtml(LS.get('name',''))}" placeholder="Tên của bạn">`:''}
+    <button class="btn gold" id="pAgain">🔄 Chơi lại bàn ${G.level}</button><button class="btn" id="pRankBtn">🏆 Xếp hạng</button>`);
   const commit=()=>{ if(qualifies&&G.score>0&&!G.saved){ const name=($('pName').value||'Người chơi').trim().slice(0,14); LS.set('name',name); addRank(name,G.score,G.level); G.saved=true; } };
-  $('pAgain').onclick=()=>{ commit(); newGame(); };
-  $('pRankBtn').onclick=()=>{ commit(); showRank(()=>showMenu()); };
+  $('pAgain').onclick=()=>{ if(!confirm('Anh có muốn chơi lại bàn '+G.level+' không? Điểm và lượt đổi còn lại sẽ được giữ.')) return; commit(); G.saved=false; startLevel(); };
+  $('pRankBtn').onclick=()=>{ commit(); showRank(()=>gameOver()); };
 }
 function addRank(name,score,level){
   const rank=LS.get('rank',[]); const d=new Date(); const entry={name,score,level,date:d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear(),ts:Date.now()};
@@ -471,7 +478,7 @@ function showMenu(){
     <button class="btn gold" id="pNew">🎮 Chơi mới</button>
     <button class="btn" id="pRank">🏆 Xếp hạng</button><button class="btn" id="pHelp">❓ Hướng dẫn</button>`);
   if(hasSave) $('pCont').onclick=()=>{ unlockAudio(); if(load()){ hideOverlay(); resize(); updateHUD(); updateTime(); } else newGame(); };
-  $('pNew').onclick=()=>{ unlockAudio(); newGame(); };
+  $('pNew').onclick=()=>{ if(!confirm('Anh có muốn chơi mới từ bàn 1 không? Ván đã lưu sẽ bị thay thế.')) return; unlockAudio(); newGame(); };
   $('pRank').onclick=()=>showRank(showMenu);
   $('pHelp').onclick=()=>showHelp(showMenu);
 }
@@ -483,7 +490,7 @@ function showPause(){
   $('pResume').onclick=()=>{ G.paused=false; hideOverlay(); };
   $('pHelp').onclick=()=>showHelp(showPause);
   $('pRank').onclick=()=>showRank(showPause);
-  $('pNew').onclick=()=>{ if(confirm('Bỏ ván hiện tại và chơi mới?')) newGame(); };
+  $('pNew').onclick=()=>{ if(confirm('Anh có muốn chơi mới từ bàn 1 không? Ván hiện tại sẽ bị thay thế.')) newGame(); };
 }
 function showRank(back){
   const rank=LS.get('rank',[]), last=LS.get('lastTs',0);
@@ -496,7 +503,9 @@ function showHelp(back){
   showPanel(`<h2>❓ Hướng dẫn</h2><div class="help">
     <p>• Chạm 2 hình <b>giống nhau</b> để xóa. Đường nối giữa 2 hình chỉ được <b>tối đa 3 đoạn thẳng</b> (rẽ tối đa 2 lần) và không đi xuyên qua hình khác. Đường nối được đi vòng ra ngoài viền bàn.</p>
     <p>• Xóa hết hình trước khi <b>hết giờ</b> để qua bàn. Thời gian còn lại được đổi thành điểm.</p>
-    <p>• Mỗi bàn có kiểu dồn hình khác nhau: đứng yên → dồn xuống → dồn lên → dồn trái → dồn phải → dồn vào giữa → tách ra… (lặp lại, thời gian ngắn dần).</p>
+    <p>• Mỗi bàn có kiểu dồn hình khác nhau: đứng yên → dồn xuống → dồn lên → dồn trái → dồn phải → dồn vào giữa → tách ra… (lặp lại).</p>
+    <p>• Bàn 1–10 có 8 phút, bàn 11–100 có 7 phút. Từ bàn 101, mỗi lần bắt đầu hoặc chơi lại bàn sẽ ngẫu nhiên có 5 hoặc 6 phút.</p>
+    <p>• Hết giờ: chơi lại bàn hiện tại với bàn hình mới; giữ điểm và lượt đổi còn lại. Thắng để tiếp tục bàn kế tiếp.</p>
     <p>• Nối liên tiếp trong 4 giây được <b>combo</b> cộng thêm điểm.</p>
     <p>• 💡 Gợi ý: chỉ 1 cặp, bị trừ 10 giây. 🔀 Đổi: xáo lại bàn (mỗi bàn qua được thưởng thêm 1 lượt). Khi hết nước đi, bàn tự đảo miễn phí.</p>
     <p>• Ván chơi tự lưu, tắt app mở lại vẫn chơi tiếp được.</p></div>
