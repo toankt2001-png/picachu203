@@ -39,11 +39,18 @@ body{background:radial-gradient(ellipse at 70% 20%,#16346e 0%,#0d1b4a 45%,#070d2
 .btn:disabled{opacity:.4}
 .btn.gold{background:linear-gradient(180deg,#ffcf3f,#e89b00);color:#3a2300;box-shadow:0 3px 0 #9a6400,0 4px 10px rgba(0,0,0,.4)}
 .btn.green{background:linear-gradient(180deg,#3ddc84,#1c9f56);box-shadow:0 3px 0 #0f6033,0 4px 10px rgba(0,0,0,.4)}
-#app.landscape{grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"hud board" "time board" ". board" "ctrl board"}
-#app.landscape #hud{grid-template-columns:1fr 1fr}#app.landscape #bRank{grid-column:span 2}
-#app.landscape .stat span{font-size:17px}
-#app.landscape #timeRow{flex-direction:column;align-items:stretch;gap:3px}#app.landscape #modeLabel{text-align:center}
-#app.landscape #ctrl{grid-template-columns:1fr 1fr}#app.landscape #bRotate{grid-column:span 2}
+/* Chế độ ngang: thông tin ở trên, bàn chơi ở giữa, nút ở dưới. */
+#app.landscape{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"hud" "time" "board" "ctrl";gap:3px}
+#app.landscape #hud{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#app.landscape .stat{display:flex;align-items:center;justify-content:center;gap:7px;padding:3px 4px;border-radius:7px;min-height:30px}
+#app.landscape .stat b{font-size:10px;white-space:nowrap}
+#app.landscape .stat span{font-size:17px;line-height:1}
+#app.landscape #bRank span{font-size:15px}
+#app.landscape #timeRow{gap:6px}
+#app.landscape #timebar{height:6px}
+#app.landscape #modeLabel{font-size:10px}
+#app.landscape #ctrl{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#app.landscape #ctrl .btn{padding:5px 3px;min-height:36px;font-size:13px;border-radius:8px}
 #overlay{position:absolute;inset:0;background:rgba(3,8,30,.72);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #overlay.hidden{display:none}
 .panel{width:100%;max-width:360px;max-height:100%;overflow:auto;background:linear-gradient(180deg,#1d3480,#111f55);border:2px solid #5d78e0;border-radius:18px;padding:18px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6)}
@@ -238,8 +245,9 @@ function resize(){
     const wantRows = isPortrait()?16:9;
     if(G.board.rows!==wantRows){ G.board=G.board.transpose(); sel=null; hint=null; effects=[]; floats=[]; }
     const R=G.board.rows, C=G.board.cols, ratio=1.12;
-    const tw=Math.floor(Math.min(w/(C+1), h/((R+1)*ratio)));
-    const th=Math.floor(tw*ratio);
+    // Ở ngang, ô rộng hơn để tận dụng chiều ngang điện thoại; vẫn giữ mép trống cho đường nối.
+    const tw=isPortrait() ? Math.floor(Math.min(w/(C+1), h/((R+1)*ratio))) : Math.floor(w/(C+1));
+    const th=isPortrait() ? Math.floor(tw*ratio) : Math.floor(h/(R+1));
     layout={tw,th,dpr,ox:Math.floor((w-C*tw)/2),oy:Math.floor((h-R*th)/2)};
   }
   spriteCache={}; draw();
