@@ -40,7 +40,9 @@ body{background:radial-gradient(ellipse at 70% 20%,#16346e 0%,#0d1b4a 45%,#070d2
 .btn.gold{background:linear-gradient(180deg,#ffcf3f,#e89b00);color:#3a2300;box-shadow:0 3px 0 #9a6400,0 4px 10px rgba(0,0,0,.4)}
 .btn.green{background:linear-gradient(180deg,#3ddc84,#1c9f56);box-shadow:0 3px 0 #0f6033,0 4px 10px rgba(0,0,0,.4)}
 /* Ngang: một thanh công cụ phía trên, bàn chiếm phần còn lại. */
-#app.landscape{grid-template-columns:minmax(95px,1.1fr) minmax(260px,2.4fr) minmax(220px,2fr);grid-template-rows:40px minmax(0,1fr);grid-template-areas:"time hud ctrl" "board board board";gap:3px; background:radial-gradient(ellipse at center,#382254,#120d30 80%)}
+#app.landscape{grid-template-columns:minmax(75px,1fr) minmax(245px,2.6fr) minmax(220px,2.3fr);grid-template-rows:34px minmax(0,1fr);grid-template-areas:"time hud ctrl" "board board board";gap:2px;padding:max(3px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left));background:radial-gradient(ellipse at center,#382254,#120d30 80%)}
+/* Khi game xoay giả lập 90°, ánh xạ vùng an toàn theo hướng màn hình thực. */
+#stage.rotated #app.landscape{padding:max(3px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left)) max(3px,env(safe-area-inset-top))}
 #app.landscape #hud{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
 #app.landscape .stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;border-radius:6px;min-width:0;background:linear-gradient(#ffdc87,#df8c30);border:1px solid #ffedb6;color:#612b16}
 #app.landscape .stat b{font-size:8px;white-space:nowrap;color:#683524;letter-spacing:0}
@@ -52,7 +54,7 @@ body{background:radial-gradient(ellipse at 70% 20%,#16346e 0%,#0d1b4a 45%,#070d2
 #app.landscape #timeText{display:block;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:11px;font-weight:900;color:#302512;text-shadow:0 1px 1px #fff;pointer-events:none}
 #app.landscape #modeLabel{display:none}
 #app.landscape #ctrl{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-#app.landscape #ctrl .btn{padding:2px;min-width:0;min-height:36px;font-size:11px;border-radius:8px;background:linear-gradient(#ffe983,#e7a200);color:#592e00;box-shadow:0 2px 0 #9c6400}
+#app.landscape #ctrl .btn{padding:1px;min-width:0;min-height:34px;font-size:11px;border-radius:7px;background:linear-gradient(#ffe983,#e7a200);color:#592e00;box-shadow:0 1px 0 #9c6400}
 #timeText{display:none}
 #overlay{position:absolute;inset:0;background:rgba(3,8,30,.72);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #overlay.hidden{display:none}
@@ -248,14 +250,23 @@ function resize(){
     const wantRows = isPortrait()?16:9;
     if(G.board.rows!==wantRows){ G.board=G.board.transpose(); sel=null; hint=null; effects=[]; floats=[]; }
     const R=G.board.rows, C=G.board.cols;
-    // Ô vuông bằng nhau, chừa nửa ô mỗi mép để vẽ đường nối vòng ngoài.
-    const tw=Math.floor(Math.min(w/(C+1), h/(R+1)));
+    // Ô vuông liền nhau; đường nối vòng ngoài chỉ cần một lề nhỏ ở mỗi cạnh.
+    const margin=Math.max(7,Math.min(12,Math.floor(Math.min(w,h)*0.025)));
+    const tw=Math.max(1,Math.floor(Math.min((w-2*margin)/C, (h-2*margin)/R)));
     const th=tw;
     layout={tw,th,dpr,ox:Math.floor((w-C*tw)/2),oy:Math.floor((h-R*th)/2)};
   }
   spriteCache={}; draw();
 }
-function cellCenter(r,c){ return [layout.ox+(c-1)*layout.tw+layout.tw/2, layout.oy+(r-1)*layout.th+layout.th/2]; }
+function cellCenter(r,c){
+  let x=layout.ox+(c-1)*layout.tw+layout.tw/2, y=layout.oy+(r-1)*layout.th+layout.th/2;
+  // Điểm trên viền ngoài nằm trong lề thực tế, kể cả khi lề nhỏ hơn nửa ô.
+  if(c===0) x=layout.ox/2;
+  if(c===G.board.cols+1) x=(layout.ox+G.board.cols*layout.tw+cv.width/layout.dpr)/2;
+  if(r===0) y=layout.oy/2;
+  if(r===G.board.rows+1) y=(layout.oy+G.board.rows*layout.th+cv.height/layout.dpr)/2;
+  return [x,y];
+}
 function cellAt(px,py){ const c=Math.floor((px-layout.ox)/layout.tw)+1, r=Math.floor((py-layout.oy)/layout.th)+1; if(r<1||c<1||r>G.board.rows||c>G.board.cols) return null; return {r,c}; }
 
 /* ---- Vẽ ô (có cache) ---- */
