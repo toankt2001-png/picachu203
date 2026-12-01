@@ -1,0 +1,15 @@
+NỐI THÚ 2003 – BẢN CÓ NÚT XOAY
+
+Chạm nút ↻ Xoay để chuyển giao diện game giữa ngang và dọc. Trên iPhone, nút này chỉ xoay giao diện bên trong game, không ép iOS xoay toàn bộ màn hình. Có thể cần xoay điện thoại để nhìn thuận chiều. Khi xoay điện thoại, game tự điều chỉnh lại theo chiều máy. Ván chơi và điểm không bị xóa.
+
+ĐĂNG LÊN GITHUB PAGES
+1. Giải nén file zip. Upload tất cả file trong thư mục giải nén, bao gồm cả thư mục tiles/ và các file bên trong, vào thư mục gốc của repository.
+2. Bật GitHub Pages tại Settings > Pages, chọn branch và thư mục gốc.
+3. Khi link đã hoạt động, mở bằng Safari trên iPhone. Chọn Chia sẻ > Thêm vào Màn hình chính, nếu thấy tùy chọn Mở dưới dạng ứng dụng web hãy bật, rồi chọn Thêm.
+4. Mở game khi còn mạng và chờ tải đầy đủ để game có thể được lưu offline. Kiểm tra lại bằng cách ngắt mạng và mở game; khả năng lưu còn phụ thuộc vào iOS và dữ liệu trang web.
+
+CẬP NHẬT TỪ BẢN CŨ: Upload index.html, sw.js mới và các file tài nguyên đầy đủ. Bộ nhớ offline có thể cần thời gian cập nhật; đóng rồi mở lại app sau khi có mạng và thử thêm lần nữa. Lần chỉnh sửa sau, tăng số phiên bản trong sw.js, ví dụ noithu-v3 thành noithu-v4.
+
+THAY HÌNH: Thay file 01.png đến 36.png trong thư mục tiles/ bằng PNG có cùng tên, nên dùng hình vuông nền trong suốt. Sau đó tăng số phiên bản trong sw.js trước khi đăng lại.
+
+Đây là ứng dụng web thêm vào màn hình chính, không phải file IPA hay app cài từ App Store.
